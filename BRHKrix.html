@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>BRHKrix — Thumbnails</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* ====== Grundstil ====== */
+:root{
+  --bg1:#020622;
+  --bg2:#071739;
+  --accent1:#ff7eb6;
+  --accent2:#7afcff;
+  --card-bg: rgba(255,255,255,0.03);
+  --discord:#5865F2;
+  --glass: rgba(255,255,255,0.04);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;color:#eef2ff;background: radial-gradient(ellipse at bottom,var(--bg2) 0%, var(--bg1) 75%);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button{font-family:inherit}
+
+/* ====== STARFIELD ====== */
+#starfield{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.star{position:absolute;border-radius:50%;background:linear-gradient(180deg,#fff,#dfe7ff);opacity:.85;filter:drop-shadow(0 0 6px rgba(255,255,255,.06));animation:twinkle var(--t,14s) ease-in-out infinite}
+@keyframes twinkle{0%{opacity:.9}50%{opacity:.25}100%{opacity:.9}}
+
+/* ====== PLANET LAYER (SVGs appended here) ====== */
+#planetLayer{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:visible}
+
+/* planet animation from fully below screen to above */
+@keyframes flyUp {
+  0% { transform: translateY(0) scale(1); opacity:0 }
+  8% { opacity:1 }
+  100% { transform: translateY(-150vh) scale(.98); opacity:0 }
+}
+
+/* ====== Header ====== */
+.header{position:sticky;top:0;z-index:6;backdrop-filter:blur(6px);background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-bottom:1px solid rgba(255,255,255,0.03);display:flex;align-items:center;justify-content:space-between;padding:14px 18px}
+.brand{display:flex;gap:12px;align-items:center}
+.logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent1),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:800;color:#041430}
+.title{display:flex;flex-direction:column}
+.title .main{font-weight:800}
+.title .sub{font-size:12px;color:rgba(255,255,255,0.7)}
+
+.controls{display:flex;gap:10px;align-items:center}
+.lang-btn{background:transparent;border:1px solid rgba(255,255,255,0.05);padding:6px 10px;border-radius:8px;color:inherit;cursor:pointer}
+.social-btn{display:inline-flex;gap:8px;align-items:center;padding:8px 12px;border-radius:10px;background:linear-gradient(90deg, rgba(88,101,242,0.12), rgba(88,101,242,0.06));border:1px solid rgba(88,101,242,0.12);color:var(--discord);font-weight:700;text-decoration:none}
+
+/* ====== Container & Hero ====== */
+.container{position:relative;z-index:3;max-width:1200px;margin:22px auto;padding:16px}
+.hero{display:flex;gap:28px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.hero-left{max-width:700px}
+.kicker{display:inline-block;background:linear-gradient(90deg,#00d2ff33,#ff7eb6aa);padding:6px 10px;border-radius:999px;font-weight:700;color:#f6fbff;font-size:12px}
+.hero-title{font-size:36px;line-height:1.02;margin:12px 0;font-weight:800;text-shadow:0 12px 40px rgba(5,10,30,0.6)}
+.hero-sub{color:rgba(255,255,255,0.78);font-size:15px;margin-bottom:10px}
+
+/* CTA buttons */
+.cta-row{display:flex;gap:12px;flex-wrap:wrap}
+.btn{padding:11px 18px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));color:inherit;cursor:pointer;text-decoration:none;font-weight:700;display:inline-flex;align-items:center;gap:10px}
+.btn.primary{background:linear-gradient(90deg,#ff7eb6 0,#ffc371 50%,#7afcff 100%);color:#041430;box-shadow:0 18px 50px rgba(122,252,255,0.06)}
+.btn.primary:hover{transform:translateY(-6px) scale(1.02);box-shadow:0 28px 80px rgba(122,252,255,0.09)}
+
+/* ====== Profile slider ====== */
+.profile-area{margin:18px 0;display:flex;justify-content:center;align-items:center;gap:12px}
+.slider-btn{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.04);cursor:pointer;color:white}
+.profile-viewport{overflow:hidden;width:780px;max-width:92%;border-radius:16px;padding:8px 8px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));box-shadow:0 10px 30px rgba(0,0,0,0.5)}
+.profile-strip{display:flex;gap:12px;align-items:center;transition:transform .4s cubic-bezier(.22,.9,.36,1)}
+.profile-item{width:70px;height:70px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));box-shadow:0 6px 20px rgba(0,0,0,0.45)}
+.profile-item img{width:100%;height:100%;object-fit:cover}
+
+/* ====== Shop cards & gallery slider inside each card ====== */
+.shop{margin-top:22px;display:flex;gap:22px;align-items:stretch;justify-content:center;flex-wrap:wrap}
+.card{width:340px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:18px;padding:14px;box-shadow:0 10px 40px rgba(2,6,22,0.8);display:flex;flex-direction:column;align-items:center;gap:10px;border:1px solid rgba(255,255,255,0.03);transition:transform .28s,box-shadow .28s}
+.card:hover{transform:translateY(-10px) scale(1.02);box-shadow:0 20px 80px rgba(50,60,120,0.35)}
+.thumb{width:100%;border-radius:12px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,0.6);border:1px solid rgba(255,255,255,0.03)}
+.thumb img{width:100%;display:block;height:190px;object-fit:cover}
+.card h3{margin:6px 0;font-size:18px;text-align:center}
+.card p{font-size:13px;color:rgba(255,255,255,0.75);text-align:center;margin:0 6px 8px}
+
+/* gallery controls */
+.gallery{display:flex;gap:8px;align-items:center;margin-top:6px}
+.gallery-btn{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:6px 8px;border-radius:8px;color:inherit;cursor:pointer}
+
+/* ====== Cart (small) ====== */
+.cart-toggle{position:fixed;right:18px;bottom:18px;z-index:8;background:linear-gradient(90deg,#ffd36a,#ff8fc1);padding:12px 14px;border-radius:999px;font-weight:800;color:#04122a;box-shadow:0 10px 40px rgba(255,140,170,0.12);cursor:pointer;border:none}
+.cart-bubble{background:#04122a;color:#fff;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;margin-left:8px}
+
+/* ====== Contact & Footer ====== */
+.contact{margin-top:26px;text-align:center}
+.footer{margin:40px 0;color:rgba(255,255,255,0.6);font-size:14px;text-align:center}
+
+/* responsive */
+@media (max-width:960px){.hero-title{font-size:28px}.card{width:290px}.profile-viewport{width:90%}}
+@media (max-width:640px){.hero{flex-direction:column;align-items:flex-start}.profile-viewport{width:100%}.navlinks{display:none}.logo{width:40px;height:40px}}
+button:focus,a:focus{outline:3px solid rgba(122,252,255,0.12);outline-offset:3px}
+</style>
+</head>
+<body>
+
+<!-- STARFIELD & PLANET LAYER -->
+<div id="starfield" aria-hidden="true"></div>
+<div id="planetLayer" aria-hidden="true"></div>
+
+<!-- HEADER -->
+<header class="header" role="banner">
+  <div class="brand">
+    <div class="logo">BR</div>
+    <div class="title">
+      <div class="main">BRHKrix — Thumbnails</div>
+      <div class="sub" data-i18n="tag">Bunte Thumbnails • Profile • Schnell</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="lang-btn" id="langBtn" aria-label="Sprache umschalten">DE</button>
+    <a class="social-btn" href="https://www.youtube.com/@Krix_monke" target="_blank" rel="noopener">YouTube</a>
+    <a class="social-btn" href="https://discord.gg/FJ34Sk3jwX" target="_blank" rel="noopener" style="color:var(--discord)">Discord</a>
+  </div>
+</header>
+
+<!-- MAIN CONTAINER -->
+<main class="container" id="main">
+
+  <!-- HERO -->
+  <section class="hero" aria-label="Intro">
+    <div class="hero-left">
+      <div class="kicker" data-i18n="kicker">Schnell • Kreativ • Eyecatching</div>
+      <h1 class="hero-title" data-i18n="title">Dein Content verdient perfekte Thumbnails</h1>
+      <p class="hero-sub" data-i18n="subtitle">Individuelle Thumbnails — speziell für Gorilla Tag, Fortnite oder allgemeines Gaming. Einfach bestellen via Discord.</p>
+      <div class="cta-row">
+        <a class="btn primary" href="https://discord.gg/FJ34Sk3jwX" target="_blank" rel="noopener" data-i18n="order">Jetzt bestellen</a>
+        <a class="btn" href="#shop" data-i18n="tocats">Zu den Kategorien</a>
+      </div>
+    </div>
+
+    <!-- showcase card -->
+    <div style="min-width:260px;max-width:360px">
+      <div class="card" aria-hidden="false">
+        <div class="thumb" style="height:160px">
+          <img src="https://drive.google.com/uc?export=view&id=1cHs_dQSkRvfUSZxHLUR9xqDeh48T4i01" alt="Gorilla Tag Thumbnail — BRHKrix">
+        </div>
+        <h3 data-i18n="sample">Gorilla Tag Sample</h3>
+        <p style="font-size:13px;color:rgba(255,255,255,0.75)">Live preview deines Gorilla Tag Thumbnails.</p>
+        <div style="margin-top:10px"><a class="btn primary" href="https://discord.gg/FJ34Sk3jwX" target="_blank" rel="noopener" data-i18n="buy">Jetzt kaufen</a></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROFILE SLIDER -->
+  <section class="profile-area" aria-label="Profil Beispiele">
+    <button class="slider-btn" id="prevBtn" aria-label="Vorherige">◀</button>
+    <div class="profile-viewport" role="region" aria-roledescription="carousel">
+      <div class="profile-strip" id="profileStrip">
+        <!-- Platzhalter: ersetze mit echten Profilbildern -->
+        <div class="profile-item"><img src="https://via.placeholder.com/150?text=1" alt="Profil 1"></div>
+        <div class="profile-item"><img src="https://via.placeholder.com/150?text=2" alt="Profil 2"></div>
+        <div class="profile-item"><img src="https://via.placeholder.com/150?text=3" alt="Profil 3"></div>
+        <div class="profile-item"><img src="https://via.placeholder.com/150?text=4" alt="Profil 4"></div>
+        <div class="profile-item"><img src="https://via.placeholder.com/150?text=5" alt="Profil 5"></div>
+        <div class="profile-item"><img src="https://via.placeholder.com/150?text=6" alt="Profil 6"></div>
+        <div class="profile-item"><img src="https://via.placeholder.com/150?text=7" alt="Profil 7"></div>
+        <div class="profile-item"><img src="https://via.placeholder.com/150?text=8" alt="Profil 8"></div>
+        <div class="profile-item"><img src="https://via.placeholder.com/150?text=9" alt="Profil 9"></div>
+        <div class="profile-item"><img src="https://via.placeholder.com/150?text=10" alt="Profil 10"></div>
+      </div>
+    </div>
+    <button class="slider-btn" id="nextBtn" aria-label="Nächste">▶</button>
+  </section>
+
+  <!-- SHOP -->
+  <section id="shop" class="shop" aria-label="Kategorien">
+    <!-- Gorilla Tag -->
+    <article class="card" aria-labelledby="gTitle">
+      <div class="thumb"><img src="https://drive.google.com/uc?export=view&id=1cHs_dQSkRvfUSZxHLUR9xqDeh48T4i01" alt="Gorilla Tag Thumbnail"></div>
+      <h3 id="gTitle" data-i18n="gorilla">Gorilla Tag Thumbnails</h3>
+      <p data-i18n="gorillaDesc">Fette, auffällige Thumbnails speziell für Gorilla Tag — optimiert für Klicks.</p>
+      <div class="gallery" aria-hidden="false">
+        <button class="gallery-btn" data-action="prev" aria-label="Vorheriges">‹</button>
+        <div style="min-width:8px"></div>
+        <button class="gallery-btn" data-action="next" aria-label="Nächstes">›</button>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn" data-action="add" data-item="Gorilla Tag" data-price="10" aria-label="In Warenkorb legen">In Warenkorb</button>
+        <a class="btn primary" href="https://discord.gg/FJ34Sk3jwX" target="_blank" rel="noopener" data-i18n="buyNow">Jetzt kaufen</a>
+      </div>
+    </article>
+
+    <!-- Fortnite -->
+    <article class="card" aria-labelledby="fTitle">
+      <div class="thumb"><img src="https://via.placeholder.com/640x360?text=Fortnite+Mockup" alt="Fortnite Thumbnail"></div>
+      <h3 id="fTitle" data-i18n="fortnite">Fortnite Thumbnails</h3>
+      <p data-i18n="fortniteDesc">Actionreiche Thumbnails mit Fokus auf Klickrate und Looks.</p>
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn" data-action="add" data-item="Fortnite" data-price="12">In Warenkorb</button>
+        <a class="btn primary" href="https://discord.gg/FJ34Sk3jwX" target="_blank">Jetzt kaufen</a>
+      </div>
+    </article>
+
+    <!-- Gaming -->
+    <article class="card" aria-labelledby="gameTitle">
+      <div class="thumb"><img src="https://via.placeholder.com/640x360?text=Gaming+Mockup" alt="Gaming Thumbnail"></div>
+      <h3 id="gameTitle" data-i18n="gaming">Gaming Thumbnails</h3>
+      <p data-i18n="gamingDesc">Vielseitige Thumbnails für Streams & Let's Plays — optimiert für CTR.</p>
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn" data-action="add" data-item="Gaming" data-price="9">In Warenkorb</button>
+        <a class="btn primary" href="https://discord.gg/FJ34Sk3jwX" target="_blank">Jetzt kaufen</a>
+      </div>
+    </article>
+  </section>
+
+  <!-- Kontakt -->
+  <section class="contact">
+    <h2 data-i18n="contactTitle">Schreib mir direkt</h2>
+    <form id="contactForm" style="display:flex;flex-direction:column;align-items:center;gap:10px;max-width:700px;margin:auto">
+      <input name="name" placeholder="Dein Name" required style="padding:12px;border-radius:10px;border:none;width:100%;max-width:440px;background:rgba(255,255,255,0.04);color:inherit">
+      <input name="email" type="email" placeholder="Deine E-Mail" required style="padding:12px;border-radius:10px;border:none;width:100%;max-width:440px;background:rgba(255,255,255,0.04);color:inherit">
+      <textarea name="message" placeholder="Kurz: was du brauchst (Text, Stil, Deadline)" required style="padding:12px;border-radius:10px;border:none;width:100%;max-width:440px;height:120px;background:rgba(255,255,255,0.04);color:inherit"></textarea>
+      <div style="display:flex;gap:10px">
+        <button class="btn primary" type="submit" data-i18n="send">Absenden</button>
+        <a class="btn" href="https://discord.gg/FJ34Sk3jwX" target="_blank">Oder via Discord</a>
+      </div>
+    </form>
+  </section>
+
+  <p class="footer">© 2025 BRHKrix — Folge auf <a href="https://www.youtube.com/@Krix_monke" target="_blank" rel="noopener">YouTube</a> • <a href="https://discord.gg/FJ34Sk3jwX" target="_blank" rel="noopener">Discord</a></p>
+</main>
+
+<!-- Mini Cart Button -->
+<button id="cartBtn" class="cart-toggle" aria-label="Warenkorb öffnen">Warenkorb <span id="cartCount" class="cart-bubble">0</span></button>
+
+<script>
+/* ====== STARFIELD erzeugen ====== */
+const starfield = document.getElementById('starfield');
+(function makeStars(){
+  const count = 160;
+  for(let i=0;i<count;i++){
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = (Math.random()*2 + 0.6).toFixed(2);
+    s.style.width = size + 'px';
+    s.style.height = size + 'px';
+    s.style.left = (Math.random()*100) + '%';
+    s.style.top = (Math.random()*100) + '%';
+    s.style.opacity = (0.4 + Math.random()*0.6).toFixed(2);
+    s.style.setProperty('--t', (6 + Math.random()*22) + 's');
+    starfield.appendChild(s);
+  }
+})();
+
+/* ====== PLANETS & MOONS using SVG icons ====== */
+const planetLayer = document.getElementById('planetLayer');
+
+/* small function to create a planet SVG node (cartoon style) */
+function createPlanetSVG(size, gradientStops, withMoon=false){
+  const xmlns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(xmlns, 'svg');
+  svg.setAttribute('width', size);
+  svg.setAttribute('height', size);
+  svg.setAttribute('viewBox','0 0 100 100');
+  svg.style.display='block';
+  svg.style.width = size + 'px';
+  svg.style.height = size + 'px';
+  // defs + gradient
+  const defs = document.createElementNS(xmlns,'defs');
+  const grad = document.createElementNS(xmlns,'radialGradient');
+  const id = 'g' + Math.random().toString(36).slice(2,8);
+  grad.setAttribute('id', id);
+  gradientStops.forEach((st,i)=>{
+    const stop = document.createElementNS(xmlns,'stop');
+    stop.setAttribute('offset', (i/(gradientStops.length-1)*100)+'%');
+    stop.setAttribute('stop-color', st);
+    grad.appendChild(stop);
+  });
+  defs.appendChild(grad);
+  svg.appendChild(defs);
+  // main circle
+  const circle = document.createElementNS(xmlns,'circle');
+  circle.setAttribute('cx','50'); circle.setAttribute('cy','50'); circle.setAttribute('r','48');
+  circle.setAttribute('fill','url(#'+id+')');
+  svg.appendChild(circle);
+  // a simple highlight ellipse
+  const el = document.createElementNS(xmlns,'ellipse');
+  el.setAttribute('cx','35'); el.setAttribute('cy','30'); el.setAttribute('rx','20'); el.setAttribute('ry','8');
+  el.setAttribute('fill','rgba(255,255,255,0.12)');
+  el.setAttribute('transform','rotate(-20 35 30)');
+  svg.appendChild(el);
+  // small stripes/dots to make it cartoonish
+  for(let i=0;i<4;i++){
+    const rr = document.createElementNS(xmlns,'rect');
+    rr.setAttribute('x', 10 + i*18);
+    rr.setAttribute('y', 58 + (i%2)*3);
+    rr.setAttribute('width', 14);
+    rr.setAttribute('height', 4);
+    rr.setAttribute('rx',2);
+    rr.setAttribute('fill','rgba(0,0,0,0.06)');
+    rr.setAttribute('transform','rotate('+ (i*6 - 8) +' 17 '+(60+i*3)+')');
+    svg.appendChild(rr);
+  }
+  // optional moon
+  if(withMoon){
+    const moon = document.createElementNS(xmlns,'circle');
+    moon.setAttribute('cx','78'); moon.setAttribute('cy','22'); moon.setAttribute('r','8');
+    moon.setAttribute('fill','rgba(255,255,255,0.9)');
+    moon.setAttribute('opacity','0.95');
+    svg.appendChild(moon);
+  }
+  return svg;
+}
+
+/* spawn a planet element (SVG inside a div) that flies bottom->top */
+const planetGradPresets = [
+  ['#ffd36a','#ff8fc1','#ff5f6d'],
+  ['#7afcff','#4cc7ff','#1e9fff'],
+  ['#a1ffce','#56e39f','#18b97a'],
+  ['#ffb5f7','#ff7eb6','#ff5f6d'],
+  ['#ffd8a8','#ffb36a','#ff8f5a'],
+  ['#c8b6ff','#9a8cff','#7f6cff']
+];
+
+function spawnPlanet(){
+  const wrapper = document.createElement('div');
+  wrapper.style.position='absolute';
+  wrapper.style.pointerEvents='none';
+  // size large and variable
+  const size = Math.round(110 + Math.random()*180);
+  wrapper.style.width = size + 'px';
+  wrapper.style.height = size + 'px';
+  wrapper.style.left = (5 + Math.random()*88) + '%';
+  wrapper.style.bottom = '-360px'; // start well below screen
+  wrapper.style.zIndex = 1;
+  // create svg planet
+  const grad = planetGradPresets[Math.floor(Math.random()*planetGradPresets.length)];
+  const svg = createPlanetSVG(100, grad, Math.random()>0.6);
+  // scale svg to wrapper size
+  svg.style.width = '100%'; svg.style.height = '100%';
+  wrapper.appendChild(svg);
+  planetLayer.appendChild(wrapper);
+  // trigger animation via CSS keyframes on wrapper
+  wrapper.style.animation = 'flyUp 3s linear forwards';
+  // remove after finished
+  setTimeout(()=>{ wrapper.remove(); }, 3400);
+}
+
+/* initial spawn and interval (10s) */
+spawnPlanet();
+const planetInterval = setInterval(spawnPlanet, 10000);
+
+/* also spawn occasional small moons (higher freq) */
+function spawnMoon(){
+  const wrapper = document.createElement('div');
+  wrapper.style.position='absolute';
+  wrapper.style.left = (5 + Math.random()*88) + '%';
+  wrapper.style.bottom = '-120px';
+  const size = Math.round(28 + Math.random()*42);
+  wrapper.style.width = size + 'px';
+  wrapper.style.height = size + 'px';
+  wrapper.style.zIndex = 1;
+  // moon svg (simple white circle with small crater)
+  const xmlns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(xmlns,'svg');
+  svg.setAttribute('width', size); svg.setAttribute('height', size); svg.setAttribute('viewBox','0 0 100 100');
+  const c = document.createElementNS(xmlns,'circle');
+  c.setAttribute('cx','50'); c.setAttribute('cy','50'); c.setAttribute('r','48'); c.setAttribute('fill','#f6f7fb');
+  svg.appendChild(c);
+  const crater = document.createElementNS(xmlns,'circle'); crater.setAttribute('cx','65'); crater.setAttribute('cy','40'); crater.setAttribute('r','6'); crater.setAttribute('fill','#e0e2ea'); crater.setAttribute('opacity','0.7');
+  svg.appendChild(crater);
+  svg.style.width='100%'; svg.style.height='100%';
+  wrapper.appendChild(svg);
+  planetLayer.appendChild(wrapper);
+  wrapper.style.animation = 'flyUp 3s linear forwards';
+  setTimeout(()=> wrapper.remove(), 3400);
+}
+setInterval(spawnMoon, 4000); // moons more often
+
+/* respect reduced motion */
+if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  clearInterval(planetInterval);
+  // make stars slow
+  document.documentElement.style.setProperty('--reduced','true');
+}
+
+/* ====== Profile slider logic ====== */
+const strip = document.getElementById('profileStrip');
+const prevBtn = document.getElementById('prevBtn'), nextBtn = document.getElementById('nextBtn');
+let idx = 0;
+function updateStrip(){
+  const item = strip.querySelector('.profile-item');
+  if(!item) return;
+  const gap = 12;
+  const itemWidth = item.clientWidth + gap;
+  const visible = Math.floor(document.querySelector('.profile-viewport').clientWidth / itemWidth);
+  const maxIdx = Math.max(0, strip.children.length - visible);
+  if(idx < 0) idx = 0;
+  if(idx > maxIdx) idx = maxIdx;
+  strip.style.transform = `translateX(${-idx * itemWidth}px)`;
+}
+nextBtn.addEventListener('click', ()=>{ idx++; updateStrip(); });
+prevBtn.addEventListener('click', ()=>{ idx--; updateStrip();});
+window.addEventListener('resize', updateStrip);
+updateStrip();
+
+/* ====== Gallery controls (simple prev/next placeholder) ====== */
+document.querySelectorAll('.gallery .gallery-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=> { alert('Gallery demo — replace with more images if desired.'); });
+});
+
+/* ====== Small cart (frontend only) ====== */
+let cart = JSON.parse(localStorage.getItem('brhkrix_cart')||'[]');
+const cartBtn = document.getElementById('cartBtn');
+const cartCount = document.getElementById('cartCount');
+function updateCartUI(){
+  cartCount.textContent = cart.length;
+  localStorage.setItem('brhkrix_cart', JSON.stringify(cart));
+}
+updateCartUI();
+document.querySelectorAll('[data-action="add"]').forEach(b=>{
+  b.addEventListener('click', (e)=>{
+    const item = b.dataset.item || 'Item';
+    const price = parseFloat(b.dataset.price || 0);
+    cart.push({item,price});
+    updateCartUI();
+    // small feedback
+    b.textContent = '✓';
+    setTimeout(()=> b.textContent = 'In Warenkorb', 900);
+  });
+});
+cartBtn.addEventListener('click', ()=>{
+  if(cart.length === 0){
+    alert('Warenkorb ist leer — füge erst ein Thumbnail hinzu oder kontaktiere mich direkt via Discord.');
+    return;
+  }
+  // show a summary and redirect to discord for checkout
+  const summary = cart.map((c,i)=> `${i+1}. ${c.item} — ${c.price}€`).join('\n');
+  if(confirm(`Dein Warenkorb:\n${summary}\n\nWeiter zu Discord für Checkout?`)){
+    // clear cart then redirect
+    cart = [];
+    updateCartUI();
+    window.open('https://discord.gg/FJ34Sk3jwX','_blank');
+  }
+});
+
+/* ====== Contact form placeholder ====== */
+document.getElementById('contactForm').addEventListener('submit', (ev)=>{
+  ev.preventDefault();
+  alert('Danke! Deine Anfrage wurde geschickt. Bitte kontaktiere mich zusätzlich auf Discord für Details.');
+  ev.target.reset();
+});
+
+/* ====== Language switcher (DE/EN) ====== */
+const translations = {
+  de:{
+    tag:'Bunte Thumbnails • Profile • Schnell',
+    kicker:'Schnell • Kreativ • Eyecatching',
+    title:'Dein Content verdient perfekte Thumbnails',
+    subtitle:'Individuelle Thumbnails — speziell für Gorilla Tag, Fortnite oder allgemeines Gaming. Einfach bestellen via Discord.',
+    order:'Jetzt bestellen',
+    tocats:'Zu den Kategorien',
+    sample:'Gorilla Tag Sample',
+    buy:'Jetzt kaufen',
+    buyNow:'Jetzt kaufen',
+    gorilla:'Gorilla Tag Thumbnails',
+    gorillaDesc:'Fette, auffällige Thumbnails speziell für Gorilla Tag — optimiert für Klicks.',
+    fortnite:'Fortnite Thumbnails',
+    fortniteDesc:'Actionreiche Thumbnails mit Fokus auf Klickrate und Looks.',
+    gaming:'Gaming Thumbnails',
+    gamingDesc:'Vielseitige Thumbnails für Streams & Let\'s Plays — optimiert für CTR.',
+    contactTitle:'Schreib mir direkt',
+    send:'Absenden'
+  },
+  en:{
+    tag:'Colorful thumbnails • Profiles • Fast',
+    kicker:'Fast • Creative • Eyecatching',
+    title:'Your content deserves perfect thumbnails',
+    subtitle:'Custom thumbnails — made for Gorilla Tag, Fortnite or general gaming. Order easily via Discord.',
+    order:'Order now',
+    tocats:'To categories',
+    sample:'Gorilla Tag Sample',
+    buy:'Buy now',
+    buyNow:'Buy now',
+    gorilla:'Gorilla Tag Thumbnails',
+    gorillaDesc:'Bold, eye-catching thumbnails made for Gorilla Tag — optimized for clicks.',
+    fortnite:'Fortnite Thumbnails',
+    fortniteDesc:'Action-packed thumbnails focused on CTR and looks.',
+    gaming:'Gaming Thumbnails',
+    gamingDesc:'Versatile thumbnails for streams & lets plays — optimized for CTR.',
+    contactTitle:'Contact me',
+    send:'Send'
+  }
+};
+let currentLang = localStorage.getItem('br_lang') || 'de';
+const langBtn = document.getElementById('langBtn');
+function applyLang(lang){
+  currentLang = lang;
+  localStorage.setItem('br_lang', lang);
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const key = el.getAttribute('data-i18n');
+    if(translations[lang][key]) el.textContent = translations[lang][key];
+  });
+  langBtn.textContent = (lang === 'de') ? 'DE' : 'EN';
+}
+langBtn.addEventListener('click', ()=>{
+  applyLang(currentLang === 'de' ? 'en' : 'de');
+});
+applyLang(currentLang);
+
+/* ====== accessibility reduced-motion handling ====== */
+if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  clearInterval(planetInterval);
+}
+
+/* ====== finish init ====== */
+updateStrip();
+</script>
+</body>
+</html>
